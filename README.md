@@ -63,3 +63,6 @@ python -B -m unittest discover -s tests -v
 ```
 
 The suite uses mocked failure cases and temporary native Git fixtures, including an independently packaged CLI. It does not require the developer's personal workstation catalogs. The preview has no production MCP server, automatic organization, full-text/vector indexing, encrypted backup engine or automatic worktree lifecycle. See [RELEASE-STATUS.md](RELEASE-STATUS.md) for remaining distribution gates.
+## License
+
+MIT; see [LICENSE](LICENSE). The built Python archive includes the same license notice.
