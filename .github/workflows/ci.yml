@@ -2,10 +2,14 @@ name: Windows preview CI
 on:
   push:
   pull_request:
+concurrency:
+  group: preview-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   test:
+    name: Validate Windows preview
     runs-on: windows-latest
     timeout-minutes: 10
     steps:

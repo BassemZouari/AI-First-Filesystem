@@ -25,7 +25,8 @@ $repo = 'C:\Example\sample' # replace with your actual absolute checkout root
 $record = python -I -B $app inspect git.sample $repo | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0) { throw 'Inspect refused' }
 $registry = @{schema_version=1;roots=@();groups=@($record.group);policies=@()}
-$registry | ConvertTo-Json -Depth 10 | Set-Content -Encoding utf8 -LiteralPath .\registry.local.json
+if (Test-Path -LiteralPath .\registry.local.json) { throw 'Registry already exists; preserve it' }
+New-Item -ItemType File -Path .\registry.local.json -Value ($registry | ConvertTo-Json -Depth 10) | Out-Null
 python -I -B $app --config .\registry.local.json context git.sample
 python -I -B $app --config .\registry.local.json audit
 ```

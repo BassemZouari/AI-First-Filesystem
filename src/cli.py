@@ -195,7 +195,7 @@ def main(argv=None):
         print(json.dumps(result, ensure_ascii=True, indent=2))
         if args.cmd == "audit": return {"no_new_drift_observed":0, "review_required":1, "incomplete":2}[result["status"]]
         return 0
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, RecursionError) as exc:
         reason = str(exc) if isinstance(exc, core.Refusal) else "invalid or unavailable local input"
         print(json.dumps(dict(status="refused", reason=reason, authorized=False), ensure_ascii=True))
         return 2

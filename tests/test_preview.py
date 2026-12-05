@@ -53,6 +53,13 @@ class RegistryTests(unittest.TestCase):
         with self.assertRaises(ValueError):cli.validate_config(self.data)
     def test_bare_unsupported(self):
         with self.assertRaises(ValueError):cli.native_rows("worktree C:/Example/bare.git\0bare\0\0")
+    def test_deep_json_refused(self):
+        import contextlib, io
+        with tempfile.TemporaryDirectory() as td:
+            path=pathlib.Path(td)/"deep.json";path.write_text("["*2000+"]"*2000,encoding="utf-8")
+            output=io.StringIO()
+            with contextlib.redirect_stdout(output):code=cli.main(["--config",str(path),"audit"])
+            self.assertEqual(code,2);self.assertEqual(json.loads(output.getvalue())["status"],"refused")
     def test_native_rows(self):
         rows=cli.native_rows("worktree C:/Example/repo\0HEAD 123\0branch refs/heads/main\0\0worktree C:/Example/task\0locked reason\0\0")
         self.assertEqual(len(rows),2);self.assertTrue(rows[1]["locked"])
