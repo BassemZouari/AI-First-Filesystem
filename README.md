@@ -4,7 +4,7 @@ Windows-first, local, read-only workspace discovery for humans and coding agents
 
 ## Requirements
 
-Windows, Python 3.12 or newer, and a trusted Git executable on PATH supporting `worktree list --porcelain -z` and `rev-parse --path-format=absolute`. Qualified initially on Python 3.12 and Git 2.56 on Windows. No third-party Python packages, network services, accounts or AI subscriptions required. Other platforms, UNC paths, bare repositories and unusual filesystem aliases are outside this preview's support scope.
+Windows, Python 3.12 or newer, and a trusted Git executable on an absolute PATH entry (implicit current-directory search is not used) supporting `worktree list --porcelain -z` and `rev-parse --path-format=absolute`. Qualified initially on Python 3.12 and Git 2.56 on Windows. No third-party Python packages, network services, accounts or AI subscriptions required. Other platforms, UNC paths, bare repositories and unusual filesystem aliases are outside this preview's support scope.
 
 ## Quick start
 
@@ -45,14 +45,14 @@ For a self-contained synthetic demo, run `python -I -B examples\make_demo.py <ne
 | `resolve <id>` | Candidate location with live existence check |
 | `describe <absolute-path>` | Lexical path ownership matches, most specific first |
 | `context <id> [--checkout <path>]` | Live-verified selected checkout, common Git identity, HEAD, branch, tracked conventional entry points |
-| `route <root> <category> <filename>` | Non-overwriting destination preview for an explicit category |
+| `route <root> <category> <filename>` | Non-overwriting destination preview outside registered Git workspaces and protected roots |
 | `audit` | Compare native membership, lock/prunable flags, existence and live checkout identity against explicit registry |
 
 All commands except `inspect` require `--config <local-json>` before the subcommand. Results are JSON on stdout (help/version are text). Successful commands return 0. `audit` returns 1 for review findings, 2 for incomplete inventory. Other refusals and invalid input return 2. Argparse may use stderr for syntax errors. Do not equate exit 0 with write permission.
 
 ## Configuration and trust model
 
-See [examples/registry.example.json](examples/registry.example.json) for a fictional registry and [REGISTRY.md](REGISTRY.md) for the schema. You create and maintain the registry; no automatic drive scan, secret indexing or registry rewrite. Audit is intentionally narrower than a whole-machine health audit. Context returns paths to conventional tracked entry points, not document contents. No dirty-status or release-authority selection. Read applicable project and inherited instructions separately. Use trusted local repositories, Git executable, environment and registry. Paths and registrations are checked at observation time, not race-safe filesystem containment. Windows case normalization does not qualify every NTFS alias or case-sensitive directory. Do not use this as a security sandbox, dependency proof, backup or authorization system.
+See [examples/registry.example.json](examples/registry.example.json) for a fictional registry and [REGISTRY.md](REGISTRY.md) for the schema. You create and maintain the registry; no automatic drive scan, secret indexing or registry rewrite. Audit is intentionally narrower than a whole-machine health audit. Context returns paths to conventional tracked entry points, not document contents. Git metadata commands explicitly disable fsmonitor and the untracked cache and use literal pathspecs; directory descendants are not returned as entry-point files. No dirty-status or release-authority selection. Read applicable project and inherited instructions separately. Use trusted local repositories, Git executable, environment and registry. Paths and registrations are checked at observation time, not race-safe filesystem containment. Windows case normalization does not qualify every NTFS alias or case-sensitive directory. Do not use this as a security sandbox, dependency proof, backup or authorization system.
 
 Use native Git or a qualified worktree manager for writes; verify exact owner, dependencies and dirty/ignored data independently. Agents may receive a minimal selected context record, never the entire registry by default.
 

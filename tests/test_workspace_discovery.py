@@ -32,6 +32,20 @@ class Routing(unittest.TestCase):
     def test_protected_ancestor_root(self):
         self.roots.append(dict(id="protected",path=str(self.root.parent),placement="restricted",kind="private"))
         with self.assertRaises(w.Refusal):self.route()
+    def test_registered_checkout_route_refused(self):
+        groups = [dict(id="git.fixture", common_git_dir=str(self.root / "meta"), worktrees=[dict(path=str(self.root / "docs"), role="linked-worktree")])]
+        with self.assertRaises(w.Refusal):
+            w.route(self.roots,self.policies,"fixture","document","hello.pdf",groups=groups)
+    def test_git_metadata_route_refused(self):
+        (self.root / "docs" / ".git").mkdir()
+        self.policies[0]["categories"]["document"] = "docs/.GIT"
+        with self.assertRaises(w.Refusal):self.route()
+    def test_describe_git_metadata(self):
+        groups = [dict(id="git.fixture", common_git_dir=str(self.root / "meta"), worktrees=[dict(path=str(self.root / "docs"), role="linked-worktree")])]
+        for path in (self.root/"docs"/".git"/"config", self.root/"meta"/"config"):
+            match = w.describe(self.roots,groups,str(path))["matches"][0]
+            self.assertEqual(match["kind"],"git-metadata")
+            self.assertEqual(match["placement"],"protected")
     def test_unknown_category(self):
         with self.assertRaises(w.Refusal):self.route(category="unknown")
     def test_bad_names(self):

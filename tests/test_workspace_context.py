@@ -56,6 +56,23 @@ class Context(unittest.TestCase):
     def test_unmerged_and_symlink_not_returned(self):
         self.entries='120000 '+self.head+' 0\tREADME.md\0'+'100644 '+self.head+' 2\tSTATUS.md\0'
         self.assertEqual(self.context()['entry_points'],[])
+    def test_directory_entry_point_is_not_a_file(self):
+        self.entries += '100644 '+self.head+' 0\tMakefile/child.txt\0'
+        self.assertEqual(self.context()['entry_points'], ['README.md'])
+    def test_metadata_command_disables_monitor_and_implicit_search(self):
+        from types import SimpleNamespace
+        executable = str(self.root / 'trusted' / 'git.exe')
+        with patch.object(w, 'git_executable', return_value=executable), patch.object(w.subprocess, 'run', return_value=SimpleNamespace(returncode=0, stdout=b'')) as run:
+            w.git_metadata(self.root, 'ls-files', '--stage', '-z')
+        args = run.call_args.args[0]
+        self.assertEqual(args[:5], [executable, '-c', 'core.fsmonitor=false', '-c', 'core.untrackedCache=false'])
+        self.assertEqual(run.call_args.kwargs['env']['GIT_LITERAL_PATHSPECS'], '1')
+    def test_git_executable_ignores_relative_and_current_directory(self):
+        import os
+        trusted = self.root / 'trusted'; trusted.mkdir()
+        (trusted / 'git.exe').touch()
+        with patch.object(w.Path, 'cwd', return_value=self.root), patch.dict(w.os.environ, {'PATH':os.pathsep.join(['.', str(self.root), str(trusted)])}):
+            self.assertEqual(w.git_executable(), str(trusted / 'git.exe'))
     def test_missing_tracked_file(self):
         (self.root/'README.md').unlink();self.assertEqual(self.context()['entry_points'],[])
     def test_unexpected_index_path(self):

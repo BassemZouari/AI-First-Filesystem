@@ -60,10 +60,15 @@ def describe(roots, groups, path):
         if within(path,r["path"]):
             matches.append(dict(id=r["id"],root=r["path"],kind=r["kind"],placement=r["placement"]))
     for g in groups:
+        metadata = {g["common_git_dir"]} if "common_git_dir" in g else set()
+        metadata.update(ntpath.join(w["path"], ".git") for w in g["worktrees"])
+        for location in sorted(metadata):
+            if within(path, location):
+                matches.append(dict(id=g["id"],root=location,kind="git-metadata",placement="protected"))
         for w in g["worktrees"]:
             if within(path,w["path"]):
                 matches.append(dict(id=g["id"],root=w["path"],kind=w["role"],placement="unverified"))
-    matches.sort(key=lambda m:len(norm(m["root"])),reverse=True)
+    matches.sort(key=lambda m:(m["kind"] == "git-metadata", len(norm(m["root"]))),reverse=True)
     return dict(path=path,matches=matches,status="candidate-discovery-only" if matches else "unclassified",authorized=False)
 
 _RESERVED=re.compile(r"^(CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³]|CONIN\$|CONOUT\$)(?:\.|$)",re.I)
@@ -76,7 +81,7 @@ def segments(value):
         raise Refusal("unsafe relative path")
     return bits
 
-def route(roots, policies, root_id, category, filename, *, probe_fn=probe):
+def route(roots, policies, root_id, category, filename, *, groups=(), probe_fn=probe):
     """Preview only: explicit root, explicit category, existing directory, no overwrite."""
     root=unique(roots,root_id)
     if root.get("placement")!="candidate":
@@ -95,6 +100,12 @@ def route(roots, policies, root_id, category, filename, *, probe_fn=probe):
         raise Refusal("destination escapes root")
     if any(r.get("placement") != "candidate" and within(dest, r["path"]) for r in roots):
         raise Refusal("destination overlaps a noncandidate root")
+    if any(part.casefold() == ".git" for part in PureWindowsPath(dest).parts):
+        raise Refusal("destination overlaps Git metadata")
+    for group in groups:
+        locations = [group["common_git_dir"], *(w["path"] for w in group["worktrees"])]
+        if any(within(dest, location) for location in locations):
+            raise Refusal("destination overlaps a registered Git workspace")
     if not probe_fn(parent) or not parent.is_dir():
         raise Refusal("destination directory missing; no automatic creation")
     if probe_fn(dest):
@@ -102,12 +113,29 @@ def route(roots, policies, root_id, category, filename, *, probe_fn=probe):
     return dict(status="preview-only",destination=str(dest),root_id=root_id,category=category,
                 authorized=False, note="Revalidate live dependencies, permissions and path state before any write.")
 
+def git_executable():
+    """Use explicit absolute PATH entries, never implicit current-directory search."""
+    cwd = norm(Path.cwd())
+    for item in os.environ.get("PATH", "").split(os.pathsep):
+        directory = Path(item.strip('"'))
+        if not directory.is_absolute() or norm(directory) == cwd:
+            continue
+        candidate = directory / "git.exe"
+        try:
+            if probe(candidate) and candidate.is_file():
+                return str(candidate)
+        except Refusal:
+            continue
+    raise Refusal("trusted Git executable unavailable on absolute PATH")
+
+
 def git_metadata(root, *args):
     # Fixed metadata-only commands; no network, hooks, status refresh or source execution.
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
-    env.update(GIT_OPTIONAL_LOCKS="0", GIT_TERMINAL_PROMPT="0", GIT_NO_LAZY_FETCH="1")
+    env.update(GIT_OPTIONAL_LOCKS="0", GIT_TERMINAL_PROMPT="0", GIT_NO_LAZY_FETCH="1", GIT_LITERAL_PATHSPECS="1")
     try:
-        result = subprocess.run(["git", "-C", str(root), *args], env=env,
+        result = subprocess.run([git_executable(), "-c", "core.fsmonitor=false",
+                                 "-c", "core.untrackedCache=false", "-C", str(root), *args], env=env,
                                 capture_output=True, timeout=10, check=False)
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise Refusal("Git metadata unavailable") from exc
@@ -171,7 +199,13 @@ def project_context(groups, key, *, checkout=None, git_fn=git_metadata):
         if not record:
             continue
         meta, sep, rel = record.partition("\t")
-        if not sep or rel not in _CONTEXT_PATHS:
+        if not sep:
+            raise Refusal("malformed tracked entry point")
+        if rel not in _CONTEXT_PATHS:
+            # Even literal Git pathspecs may match descendants of a directory.
+            segments(rel)
+            if any(rel.startswith(name + "/") for name in _CONTEXT_PATHS):
+                continue
             raise Refusal("unexpected tracked entry point")
         tracked.setdefault(rel, []).append(meta.split())
     documents = []

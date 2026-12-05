@@ -116,6 +116,13 @@ def inventory(path):
     return common, rows
 
 
+def verify_checkout_identity(checkout, common):
+    require(core.probe(Path(checkout) / ".git"), "checkout Git metadata missing")
+    top = core.git_metadata(checkout, "rev-parse", "--show-toplevel").rstrip("\r\n")
+    owner = core.git_metadata(checkout, "rev-parse", "--path-format=absolute", "--git-common-dir").rstrip("\r\n")
+    require(core.norm(local_path(top)) == core.norm(checkout) and core.norm(local_path(owner)) == core.norm(common), "checkout identity differs")
+
+
 def inspect(repo, key):
     identifier(key); require(key.startswith("git."), "Git identity must start with git.")
     common, rows = inventory(repo)
@@ -123,6 +130,8 @@ def inspect(repo, key):
     for i, row in enumerate(rows):
         row["role"] = "primary-registration" if i == 0 else "linked-worktree"
         row["state"] = "present" if core.probe(row["path"]) and Path(row["path"]).is_dir() else "missing"
+        if row["state"] == "present":
+            verify_checkout_identity(row["path"], common)
     group = dict(id=key, primary_path=primary, common_git_dir=common, authority="unverified", worktrees=rows)
     validate_config(dict(schema_version=1, roots=[], groups=[group], policies=[]))
     return dict(status="registry-candidate-only", group=group, authorized=False)
@@ -160,11 +169,7 @@ def audit(roots, groups):
                     findings.append(dict(code="checkout_presence_changed", id=key, path=path))
                 if present:
                     try:
-                        checkout = row["path"]
-                        require(core.probe(Path(checkout) / ".git"), "checkout Git metadata missing")
-                        top = core.git_metadata(checkout, "rev-parse", "--show-toplevel").rstrip("\r\n")
-                        owner = core.git_metadata(checkout, "rev-parse", "--path-format=absolute", "--git-common-dir").rstrip("\r\n")
-                        require(core.norm(local_path(top)) == path and core.norm(local_path(owner)) == core.norm(common), "checkout identity differs")
+                        verify_checkout_identity(row["path"], common)
                     except (OSError, ValueError):
                         errors.append(dict(code="checkout_identity_unverified", id=key, path=path))
             except (OSError, ValueError):
@@ -199,7 +204,7 @@ def main(argv=None):
             elif args.cmd == "resolve": result = core.resolve(roots, groups, args.id)
             elif args.cmd == "context": result = core.project_context(groups, args.id, checkout=local_path(args.checkout) if args.checkout is not None else None)
             elif args.cmd == "describe": result = core.describe(roots, groups, local_path(args.path))
-            elif args.cmd == "route": result = core.route(roots, policies, args.root, args.category, args.filename)
+            elif args.cmd == "route": result = core.route(roots, policies, args.root, args.category, args.filename, groups=groups)
             else: result = audit(roots, groups)
         print(json.dumps(result, ensure_ascii=True, indent=2))
         if args.cmd == "audit": return {"no_new_drift_observed":0, "review_required":1, "incomplete":2}[result["status"]]
