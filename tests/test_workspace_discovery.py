@@ -26,6 +26,12 @@ class Routing(unittest.TestCase):
         (self.root/"docs"/"hello.pdf").write_text("original")
         with self.assertRaises(w.Refusal):self.route()
         self.assertEqual((self.root/"docs"/"hello.pdf").read_text(),"original")
+    def test_nested_non_candidate_root(self):
+        self.roots.append(dict(id="protected",path=str(self.root/"docs"),placement="protected",kind="private"))
+        with self.assertRaises(w.Refusal):self.route()
+    def test_protected_ancestor_root(self):
+        self.roots.append(dict(id="protected",path=str(self.root.parent),placement="restricted",kind="private"))
+        with self.assertRaises(w.Refusal):self.route()
     def test_unknown_category(self):
         with self.assertRaises(w.Refusal):self.route(category="unknown")
     def test_bad_names(self):

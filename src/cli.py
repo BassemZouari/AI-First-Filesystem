@@ -158,6 +158,15 @@ def audit(roots, groups):
                 present = core.probe(row["path"]) and Path(row["path"]).is_dir()
                 if path in expected and present != (expected[path]["state"] == "present"):
                     findings.append(dict(code="checkout_presence_changed", id=key, path=path))
+                if present:
+                    try:
+                        checkout = row["path"]
+                        require(core.probe(Path(checkout) / ".git"), "checkout Git metadata missing")
+                        top = core.git_metadata(checkout, "rev-parse", "--show-toplevel").rstrip("\r\n")
+                        owner = core.git_metadata(checkout, "rev-parse", "--path-format=absolute", "--git-common-dir").rstrip("\r\n")
+                        require(core.norm(local_path(top)) == path and core.norm(local_path(owner)) == core.norm(common), "checkout identity differs")
+                    except (OSError, ValueError):
+                        errors.append(dict(code="checkout_identity_unverified", id=key, path=path))
             except (OSError, ValueError):
                 errors.append(dict(code="checkout_unavailable", id=key, path=path))
     status = "incomplete" if errors else "review_required" if findings else "no_new_drift_observed"

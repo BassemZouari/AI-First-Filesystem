@@ -46,7 +46,7 @@ For a self-contained synthetic demo, run `python -I -B examples\make_demo.py <ne
 | `describe <absolute-path>` | Lexical path ownership matches, most specific first |
 | `context <id> [--checkout <path>]` | Live-verified selected checkout, common Git identity, HEAD, branch, tracked conventional entry points |
 | `route <root> <category> <filename>` | Non-overwriting destination preview for an explicit category |
-| `audit` | Compare native membership, lock/prunable flags and existence against explicit registry |
+| `audit` | Compare native membership, lock/prunable flags, existence and live checkout identity against explicit registry |
 
 All commands except `inspect` require `--config <local-json>` before the subcommand. Results are JSON on stdout (help/version are text). Successful commands return 0. `audit` returns 1 for review findings, 2 for incomplete inventory. Other refusals and invalid input return 2. Argparse may use stderr for syntax errors. Do not equate exit 0 with write permission.
 

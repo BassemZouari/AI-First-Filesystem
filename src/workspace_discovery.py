@@ -93,6 +93,8 @@ def route(roots, policies, root_id, category, filename, *, probe_fn=probe):
     dest=parent / names[0]
     if not within(parent,base) or not within(dest,base):
         raise Refusal("destination escapes root")
+    if any(r.get("placement") != "candidate" and within(dest, r["path"]) for r in roots):
+        raise Refusal("destination overlaps a noncandidate root")
     if not probe_fn(parent) or not parent.is_dir():
         raise Refusal("destination directory missing; no automatic creation")
     if probe_fn(dest):

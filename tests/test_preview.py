@@ -85,5 +85,10 @@ class PackagedIntegration(unittest.TestCase):
             self.assertEqual(cmd(*c,"describe",task/"README.md")["matches"][0]["id"],"git.sample")
             self.assertEqual(cmd(*c,"route","docs","reference","demo.pdf")["status"],"preview-only");self.assertFalse((docs/"reference"/"demo.pdf").exists())
             self.assertEqual(cmd(*c,"audit")["status"],"no_new_drift_observed");git("worktree","lock","--reason","synthetic",str(task));self.assertEqual(cmd(*c,"context","git.sample","--checkout",task,code=2)["status"],"refused");self.assertEqual(cmd(*c,"audit",code=1)["findings"][0]["code"],"registration_flags_changed");git("worktree","unlock",str(task));extra=root/"extra";git("worktree","add","-b","extra",str(extra),head);self.assertIn("native_registration_missing_from_catalog",[x["code"] for x in cmd(*c,"audit",code=1)["findings"]]);self.assertEqual(config.read_bytes(),before);self.assertEqual(git("rev-parse","HEAD"),head);self.assertEqual((task/"STATUS.md").read_text(),"untracked")
+            held=root/"held-task";task.rename(held);task.mkdir();(task/"sentinel.txt").write_text("replacement",encoding="utf8")
+            drift=cmd(*c,"audit",code=2);self.assertEqual(drift["status"],"incomplete");self.assertIn("checkout_identity_unverified",[x["code"] for x in drift["errors"]]);self.assertEqual((held/"STATUS.md").read_text(),"untracked");self.assertEqual((task/"sentinel.txt").read_text(),"replacement")
+            git("init","--initial-branch=main",cwd=task)
+            drift=cmd(*c,"audit",code=2);self.assertIn("checkout_identity_unverified",[x["code"] for x in drift["errors"]]);self.assertEqual(config.read_bytes(),before)
+
 
 if __name__=="__main__":unittest.main(verbosity=2)
