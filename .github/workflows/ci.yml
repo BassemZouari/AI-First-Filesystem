@@ -23,5 +23,7 @@ jobs:
         run: python -B -m unittest discover -s tests -v
       - name: Build preview
         run: python -I -B build.py ai-first-filesystem.pyz
+      - name: Report application hash
+        run: (Get-FileHash -Algorithm SHA256 -LiteralPath ai-first-filesystem.pyz).Hash
       - name: Smoke test
         run: python -I -B ai-first-filesystem.pyz --version

@@ -17,6 +17,15 @@ python -I -B ..\ai-first-filesystem.pyz --version
 
 The builder refuses an existing output. Alternatively run `python -B src\__main__.py --help`. The packaged form works with `-I -B` from any working directory.
 
+To use a release download instead, check its hash against `SHA256SUMS.txt` from the same release before running it:
+
+```powershell
+(Get-FileHash -Algorithm SHA256 .\ai-first-filesystem-0.1.0-preview.1.pyz).Hash
+python -I -B .\ai-first-filesystem-0.1.0-preview.1.pyz --version
+```
+
+Building the tagged source with `build.py` reproduces the same bytes.
+
 Use a trusted existing Git checkout and choose a stable local logical ID:
 
 ```powershell
