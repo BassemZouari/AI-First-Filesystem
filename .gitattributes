@@ -1,0 +1,3 @@
+# Keep checkouts LF on every platform so the built application is byte-reproducible
+# regardless of the local or hosted runner's core.autocrlf setting.
+* text=auto eol=lf
