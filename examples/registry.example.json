@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "roots": [{"id":"docs","path":"C:/Example/Workspace/docs","kind":"documents","placement":"candidate"}],
+  "groups": [{"id":"git.sample","primary_path":"C:/Example/Workspace/sample","common_git_dir":"C:/Example/Workspace/sample/.git","authority":"unverified","worktrees":[{"path":"C:/Example/Workspace/sample","role":"primary-registration","state":"present","locked":false,"prunable":false}]}],
+  "policies": [{"id":"docs","categories":{"reference":"reference"}}]
+}

@@ -1,0 +1,5 @@
+# Preview distribution status
+
+Version candidate: `0.1.0-preview.1`. This is a local release-preparation snapshot, not an announced or published release. The initial scope is Windows-only, read-only registry and metadata queries. No private workspace catalogs, raw migration history, personal documents, runtime backups or experimental native MCP service are part of the distribution.
+
+Before external publication: verify ownership and provenance of the extracted source and tests; select an appropriate license (MIT is a proposal, not a granted license in this snapshot); conduct a separate final source/artifact privacy and code review; confirm Windows CI in a clean hosted environment; verify release name, documentation and distribution hashes. Do not imply full-platform support, a general filesystem safety guarantee, or that the original private workstation program is distributed. No external publication has been performed by preparing this snapshot.

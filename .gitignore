@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+*.pyz
+*.local.json
+registry.json
+.venv/
+dist/
+build/
