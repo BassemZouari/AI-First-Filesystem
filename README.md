@@ -2,6 +2,32 @@
 
 Windows-first, local, read-only workspace discovery for humans and coding agents. This preview is the reusable metadata layer of a real filesystem-organization effort, not a file manager or an agent orchestrator. It complements native Git and tools such as Worktrunk; it does not create, merge, delete or move worktrees.
 
+## At a glance
+
+**Development preview** · Windows · Python standard library and Git · MIT
+
+[Download the preview](https://github.com/bassemzouari/AI-First-Filesystem/releases) | [Registry format](REGISTRY.md) | [Verification and limitations](RELEASE-STATUS.md) | [Windows CI](https://github.com/bassemzouari/AI-First-Filesystem/actions/workflows/ci.yml)
+
+The problem is not finding another file manager. It is resolving a logical project to the correct checkout and verifying its Git identity before a developer or coding agent acts.
+
+| Capability | Engineering approach |
+| --- | --- |
+| Discover | Inspect native Git worktree metadata rather than infer ownership from directory names. |
+| Resolve | Select an explicitly registered project and, where needed, a specific linked checkout. |
+| Explain | Return structured JSON with checkout identity, branch, HEAD and tracked entry points. |
+| Audit | Compare declared inventory against live Git metadata; report discrepancies without changing the workspace. |
+
+### How it fits together
+
+~~~mermaid
+flowchart LR
+    A["Registry (except inspect)"] --> C["Read-only discovery CLI"]
+    B["Native Git metadata"] --> C
+    C --> D["Structured context or audit findings"]
+~~~
+
+The registry is maintained by its owner. The CLI provides observations, not permission to move files, select a release or execute a command. For a reproducible evaluation, use the synthetic demo below and the published release verification record.
+
 ## Requirements
 
 Windows, Python 3.12 or newer, and a trusted Git executable on an absolute PATH entry (implicit current-directory search is not used) supporting `worktree list --porcelain -z` and `rev-parse --path-format=absolute`. Qualified initially on Python 3.12 and Git 2.56 on Windows. No third-party Python packages, network services, accounts or AI subscriptions required. Other platforms, UNC paths, bare repositories and unusual filesystem aliases, including 8.3 short names such as `RUNNER~1`, are outside this preview's support scope. Supply long-form paths.
