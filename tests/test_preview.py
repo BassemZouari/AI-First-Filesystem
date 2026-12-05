@@ -1,5 +1,7 @@
 import copy
+import ctypes
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -70,7 +72,8 @@ class RegistryTests(unittest.TestCase):
 class PackagedIntegration(unittest.TestCase):
     def test_real_git_lifecycle(self):
         with tempfile.TemporaryDirectory() as td:
-            root=pathlib.Path(td);repo=root/"sample";repo.mkdir();app=root/"workspace.pyz";zipapp.create_archive(SRC,app,compressed=True)
+            # Hosted runners expose TEMP through 8.3 short names; 8.3 aliases are outside the supported path forms.
+            root=pathlib.Path(os.path.realpath(td));repo=root/"sample";repo.mkdir();app=root/"workspace.pyz";zipapp.create_archive(SRC,app,compressed=True)
             env=dict(__import__("os").environ);env.update(GIT_CONFIG_NOSYSTEM="1",GIT_CONFIG_GLOBAL=str(root/"empty.gitconfig"),GIT_TERMINAL_PROMPT="0",GIT_OPTIONAL_LOCKS="0");(root/"empty.gitconfig").touch()
             def git(*args,cwd=repo):return subprocess.check_output(["git","-C",str(cwd),*args],env=env,stderr=subprocess.STDOUT,timeout=20).decode("utf-8").strip()
             def cmd(*args,code=0):
@@ -90,6 +93,19 @@ class PackagedIntegration(unittest.TestCase):
             self.assertEqual(cmd("inspect","git.sample",repo,code=2)["status"],"refused")
             git("init","--initial-branch=main",cwd=task)
             drift=cmd(*c,"audit",code=2);self.assertIn("checkout_identity_unverified",[x["code"] for x in drift["errors"]]);self.assertEqual(config.read_bytes(),before);self.assertEqual(cmd("inspect","git.sample",repo,code=2)["status"],"refused")
+
+    def test_short_name_alias_refused(self):
+        with tempfile.TemporaryDirectory() as td:
+            repo=pathlib.Path(os.path.realpath(td))/"LongCheckoutDirectoryName";repo.mkdir()
+            env=dict(os.environ);env.update(GIT_CONFIG_NOSYSTEM="1",GIT_CONFIG_GLOBAL=os.devnull,GIT_TERMINAL_PROMPT="0")
+            subprocess.check_output(["git","-C",str(repo),"init","--initial-branch=main"],env=env,stderr=subprocess.STDOUT,timeout=20)
+            buffer=ctypes.create_unicode_buffer(1024)
+            if not ctypes.windll.kernel32.GetShortPathNameW(str(repo),buffer,len(buffer)) or buffer.value==str(repo):
+                self.skipTest("8.3 short names unavailable on this volume")
+            r=subprocess.run([sys.executable,"-B",str(SRC/"__main__.py"),"inspect","git.sample",str(repo)],capture_output=True,timeout=45)
+            self.assertEqual(r.returncode,0,r.stdout)
+            r=subprocess.run([sys.executable,"-B",str(SRC/"__main__.py"),"inspect","git.sample",buffer.value],capture_output=True,timeout=45)
+            self.assertEqual(r.returncode,2,r.stdout);self.assertEqual(json.loads(r.stdout)["status"],"refused")
 
 
 if __name__=="__main__":unittest.main(verbosity=2)

@@ -15,7 +15,7 @@ The application is built deterministically by `build.py` (fixed timestamps and p
 
 ## Verification performed
 
-- 61 regression tests passed on Windows 11 with Python 3.12.10 and Git 2.56.1, using mocked failure cases and temporary native Git fixtures, including a packaged-application run.
+- 62 regression tests passed on Windows 11 with Python 3.12.10 and Git 2.56.1, using mocked failure cases and temporary native Git fixtures, including a packaged-application run.
 - Byte-identical builds from the working tree, a `git archive` extraction, and fresh clones with `core.autocrlf` set to `true` and `false`.
 - Hosted Windows CI (GitHub-hosted `windows-latest`) runs the tests, builds the application and reports its SHA-256. The release notes link the run for the tagged commit.
 - Synthetic demo: every command was exercised against the generated fictional workspace. Unsafe route names were refused and the CLI wrote nothing.
@@ -27,6 +27,7 @@ The application is built deterministically by `build.py` (fixed timestamps and p
 
 - Qualified only on Python 3.12 and Git 2.56 for Windows. Newer Python versions, older Git for Windows configurations (including legacy fsmonitor settings), other platforms, UNC paths and bare repositories are untested or out of scope.
 - The guard that disables Git fsmonitor and the untracked cache is verified by asserting command arguments. Hook or daemon side effects were not reproduced.
+- 8.3 short-name aliases are not resolved. `inspect` refuses a checkout given by its short name (regression-tested). Other commands compare paths lexically, so registry paths must use the same long form that Git reports. The first hosted CI run surfaced this, because the runner's temporary directory uses a short name; the integration test now canonicalizes its fixture path.
 - Paths are checked at observation time. This is not race-safe containment, a security sandbox, a backup or an authorization system.
 - A directory whose descendants have unsafe names makes `context` refuse rather than skip silently.
 - `build.py` reports an existing output file as an uncaught `FileExistsError` (exit 1) and never overwrites it.

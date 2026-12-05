@@ -4,7 +4,7 @@ Windows-first, local, read-only workspace discovery for humans and coding agents
 
 ## Requirements
 
-Windows, Python 3.12 or newer, and a trusted Git executable on an absolute PATH entry (implicit current-directory search is not used) supporting `worktree list --porcelain -z` and `rev-parse --path-format=absolute`. Qualified initially on Python 3.12 and Git 2.56 on Windows. No third-party Python packages, network services, accounts or AI subscriptions required. Other platforms, UNC paths, bare repositories and unusual filesystem aliases are outside this preview's support scope.
+Windows, Python 3.12 or newer, and a trusted Git executable on an absolute PATH entry (implicit current-directory search is not used) supporting `worktree list --porcelain -z` and `rev-parse --path-format=absolute`. Qualified initially on Python 3.12 and Git 2.56 on Windows. No third-party Python packages, network services, accounts or AI subscriptions required. Other platforms, UNC paths, bare repositories and unusual filesystem aliases, including 8.3 short names such as `RUNNER~1`, are outside this preview's support scope. Supply long-form paths.
 
 ## Quick start
 
