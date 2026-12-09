@@ -33,7 +33,7 @@ jobs:
           python -I -B build.py $name
           if ($LASTEXITCODE -ne 0) { throw 'build failed' }
           $reported = python -I -B $name --version
-          if ($reported -ne $version) { throw "application reports $reported, tag is $version" }
+          if (-not ($reported -is [string]) -or $reported -cne $version) { throw "application reports $reported, tag is $version" }
           $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $name).Hash.ToLowerInvariant()
           "$hash  $name"
           "``$hash  $name``" >> $env:GITHUB_STEP_SUMMARY

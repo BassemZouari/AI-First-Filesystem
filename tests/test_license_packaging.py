@@ -37,6 +37,15 @@ class LicensePackaging(unittest.TestCase):
                 for info in package.infolist():
                     self.assertEqual(info.compress_type, zipfile.ZIP_STORED, info.filename)
 
+    def test_builder_reports_unwritable_output_without_traceback(self):
+        with tempfile.TemporaryDirectory() as td:
+            app = pathlib.Path(td) / "missing-parent" / "application.pyz"
+            result = subprocess.run([sys.executable, "-I", "-B", str(ROOT / "build.py"), str(app)], capture_output=True, timeout=30)
+            self.assertEqual(result.returncode, 2)
+            self.assertNotIn(b"Traceback", result.stderr)
+            self.assertIn(b"cannot write", result.stderr)
+            self.assertFalse(app.parent.exists())
+
     def test_builder_refuses_existing_output_without_traceback(self):
         with tempfile.TemporaryDirectory() as td:
             app = pathlib.Path(td) / "existing.pyz"

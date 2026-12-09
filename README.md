@@ -110,6 +110,7 @@ Version 1.x keeps the command names and arguments, JSON field names and status v
 ## Security
 
 Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+
 ## License
 
 MIT; see [LICENSE](LICENSE). The built Python archive includes the same license notice.

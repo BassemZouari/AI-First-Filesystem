@@ -30,10 +30,17 @@ def main():
     args = parser.parse_args()
     payload = package(pathlib.Path(__file__).resolve().parent)
     try:
-        with args.output.open("xb") as stream:
-            stream.write(payload)
+        stream = args.output.open("xb")
     except FileExistsError:
         parser.exit(2, f"build.py: error: {args.output} already exists; choose a new output path\n")
+    except OSError as exc:
+        parser.exit(2, f"build.py: error: cannot write {args.output}: {exc.strerror or exc}\n")
+    try:
+        with stream:
+            stream.write(payload)
+    except OSError as exc:
+        args.output.unlink(missing_ok=True)  # created by this run via "xb"; never leave a partial artifact
+        parser.exit(2, f"build.py: error: cannot write {args.output}: {exc.strerror or exc}\n")
     print(args.output)
 
 
