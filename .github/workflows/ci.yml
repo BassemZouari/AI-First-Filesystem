@@ -1,29 +1,40 @@
-name: Windows preview CI
+name: Windows CI
 on:
   push:
   pull_request:
 concurrency:
-  group: preview-ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   test:
-    name: Validate Windows preview
+    name: Test and build (Python ${{ matrix.python-version }})
     runs-on: windows-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.12', '3.13', '3.14', '3.15']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.12'
+          python-version: ${{ matrix.python-version }}
+      - name: Report toolchain
+        run: |
+          python --version
+          git --version
       - name: Test
         run: python -B -m unittest discover -s tests -v
-      - name: Build preview
+      - name: Build application
         run: python -I -B build.py ai-first-filesystem.pyz
       - name: Report application hash
-        run: (Get-FileHash -Algorithm SHA256 -LiteralPath ai-first-filesystem.pyz).Hash
+        run: |
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath ai-first-filesystem.pyz).Hash
+          $hash
+          "Python $(python -c 'import platform; print(platform.python_version())'): ``$hash``" >> $env:GITHUB_STEP_SUMMARY
       - name: Smoke test
         run: python -I -B ai-first-filesystem.pyz --version

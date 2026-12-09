@@ -1,12 +1,12 @@
 # AI-First Filesystem — Workspace Intelligence
 
-Windows-first, local, read-only workspace discovery for humans and coding agents. This preview is the reusable metadata layer of a real filesystem-organization effort, not a file manager or an agent orchestrator. It complements native Git and tools such as Worktrunk; it does not create, merge, delete or move worktrees.
+Windows-first, local, read-only workspace discovery for humans and coding agents. It is the reusable metadata layer of a real filesystem-organization effort, not a file manager or an agent orchestrator. It complements native Git and tools such as Worktrunk; it does not create, merge, delete or move worktrees.
 
 ## At a glance
 
-**Development preview** · Windows · Python standard library and Git · MIT
+**Version 1.0.0** · Windows · Python 3.12–3.15 standard library and Git · MIT
 
-[Download the preview](https://github.com/bassemzouari/AI-First-Filesystem/releases) | [Registry format](REGISTRY.md) | [Verification and limitations](RELEASE-STATUS.md) | [Windows CI](https://github.com/bassemzouari/AI-First-Filesystem/actions/workflows/ci.yml)
+[Download the latest release](https://github.com/bassemzouari/AI-First-Filesystem/releases/latest) | [Registry format](REGISTRY.md) | [Verification and limitations](RELEASE-STATUS.md) | [Changelog](CHANGELOG.md) | [Windows CI](https://github.com/bassemzouari/AI-First-Filesystem/actions/workflows/ci.yml)
 
 The problem is not finding another file manager. It is resolving a logical project to the correct checkout and verifying its Git identity before a developer or coding agent acts.
 
@@ -30,7 +30,7 @@ The registry is maintained by its owner. The CLI provides observations, not perm
 
 ## Requirements
 
-Windows, Python 3.12 or newer, and a trusted Git executable on an absolute PATH entry (implicit current-directory search is not used) supporting `worktree list --porcelain -z` and `rev-parse --path-format=absolute`. Qualified initially on Python 3.12 and Git 2.56 on Windows. No third-party Python packages, network services, accounts or AI subscriptions required. Other platforms, UNC paths, bare repositories and unusual filesystem aliases, including 8.3 short names such as `RUNNER~1`, are outside this preview's support scope. Supply long-form paths.
+Windows, Python 3.12, 3.13, 3.14 or 3.15, and a trusted Git executable on an absolute PATH entry (implicit current-directory search is not used) supporting `worktree list --porcelain -z` and `rev-parse --path-format=absolute`. CI runs the full test suite on every supported Python version on GitHub's `windows-latest` runner. No third-party Python packages, network services, accounts or AI subscriptions required. Other platforms, UNC paths, bare repositories and unusual filesystem aliases, including 8.3 short names such as `RUNNER~1`, are not supported. Supply long-form paths.
 
 ## Quick start
 
@@ -46,11 +46,15 @@ The builder refuses an existing output. Alternatively run `python -B src\__main_
 To use a release download instead, check its hash against `SHA256SUMS.txt` from the same release before running it:
 
 ```powershell
-(Get-FileHash -Algorithm SHA256 .\ai-first-filesystem-0.1.0-preview.1.pyz).Hash
-python -I -B .\ai-first-filesystem-0.1.0-preview.1.pyz --version
+(Get-FileHash -Algorithm SHA256 .\ai-first-filesystem-1.0.0.pyz).Hash
+python -I -B .\ai-first-filesystem-1.0.0.pyz --version
 ```
 
-Building the tagged source with `build.py` reproduces the same bytes.
+Building the tagged source with `build.py` reproduces the same bytes. Releases from 1.0.0 onward also carry a signed build provenance attestation from the repository's release workflow. With the GitHub CLI installed, check it with:
+
+```powershell
+gh attestation verify .\ai-first-filesystem-1.0.0.pyz --repo bassemzouari/AI-First-Filesystem --signer-workflow bassemzouari/AI-First-Filesystem/.github/workflows/release.yml
+```
 
 Use a trusted existing Git checkout and choose a stable local logical ID:
 
@@ -97,7 +101,15 @@ Use native Git or a qualified worktree manager for writes; verify exact owner, d
 python -B -m unittest discover -s tests -v
 ```
 
-The suite uses mocked failure cases and temporary native Git fixtures, including an independently packaged CLI. It does not require the developer's personal workstation catalogs. The preview has no production MCP server, automatic organization, full-text/vector indexing, encrypted backup engine or automatic worktree lifecycle. See [RELEASE-STATUS.md](RELEASE-STATUS.md) for remaining distribution gates.
+The suite uses mocked failure cases and temporary native Git fixtures, including an independently packaged CLI. It does not require the developer's personal workstation catalogs. The tool has no MCP server, automatic organization, full-text/vector indexing, encrypted backup engine or automatic worktree lifecycle. See [RELEASE-STATUS.md](RELEASE-STATUS.md) for verification and known limitations.
+
+## Compatibility
+
+Version 1.x keeps the command names and arguments, JSON field names and status values, exit codes and registry `schema_version` 1 compatible. Refusal `reason` texts are human-readable and may change. Incompatible changes require a new major version and are listed in [CHANGELOG.md](CHANGELOG.md).
+
+## Security
+
+Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 ## License
 
 MIT; see [LICENSE](LICENSE). The built Python archive includes the same license notice.

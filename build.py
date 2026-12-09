@@ -1,19 +1,37 @@
 """Build the exact allowlisted application; refuses to overwrite an existing artifact."""
 import argparse
+import io
 import pathlib
 import zipfile
 
 FILES = ("__main__.py", "cli.py", "workspace_discovery.py")
 
+
+def package(root):
+    """Return the deterministic application bytes: fixed timestamps, permissions and member order."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for name in (*FILES, "LICENSE"):
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            source = root / name if name == "LICENSE" else root / "src" / name
+            z.writestr(info, source.read_bytes())
+    return buffer.getvalue()
+
+
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("output",type=pathlib.Path);args=p.parse_args()
-    root=pathlib.Path(__file__).resolve().parent
-    with args.output.open("xb") as stream:
-        with zipfile.ZipFile(stream,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
-            for name in (*FILES, "LICENSE"):
-                info=zipfile.ZipInfo(name,date_time=(1980,1,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED;info.external_attr=0o644<<16
-                source = root / name if name == "LICENSE" else root / "src" / name
-                z.writestr(info,source.read_bytes())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=pathlib.Path)
+    args = parser.parse_args()
+    payload = package(pathlib.Path(__file__).resolve().parent)
+    try:
+        with args.output.open("xb") as stream:
+            stream.write(payload)
+    except FileExistsError:
+        parser.exit(2, f"build.py: error: {args.output} already exists; choose a new output path\n")
     print(args.output)
 
-if __name__=="__main__":main()
+
+if __name__ == "__main__":
+    main()

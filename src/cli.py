@@ -8,7 +8,7 @@ import os
 import sys
 import workspace_discovery as core
 
-VERSION = "0.1.0-preview.1"
+VERSION = "1.0.0"
 
 
 def require(condition, reason):
@@ -96,7 +96,7 @@ def native_rows(raw):
     for block in raw[:-2].split("\0\0"):
         fields = block.split("\0")
         require(bool(fields) and fields[0].startswith("worktree ") and not any(x.startswith("worktree ") for x in fields[1:]), "invalid native registration")
-        require("bare" not in fields[1:], "bare repositories are outside preview scope")
+        require("bare" not in fields[1:], "bare repositories are not supported")
         path = local_path(fields[0][9:]); key = core.norm(path)
         require(key not in seen, "duplicate native registration"); seen.add(key)
         records.append(dict(path=path, locked=any(x == "locked" or x.startswith("locked ") for x in fields[1:]), prunable=any(x == "prunable" or x.startswith("prunable ") for x in fields[1:])))
@@ -192,7 +192,7 @@ def main(argv=None):
     p = sub.add_parser("route"); p.add_argument("root"); p.add_argument("category"); p.add_argument("filename")
     args = parser.parse_args(argv)
     try:
-        require(os.name == "nt", "this preview supports Windows only")
+        require(os.name == "nt", "only Windows is supported")
         if args.cmd == "inspect":
             require(args.config is None, "inspect does not use a registry")
             result = inspect(args.checkout, args.id)

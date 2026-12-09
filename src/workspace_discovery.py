@@ -82,7 +82,7 @@ def segments(value):
     return bits
 
 def route(roots, policies, root_id, category, filename, *, groups=(), probe_fn=probe):
-    """Preview only: explicit root, explicit category, existing directory, no overwrite."""
+    """Destination preview only: explicit root, explicit category, existing directory, no overwrite."""
     root=unique(roots,root_id)
     if root.get("placement")!="candidate":
         raise Refusal("root not eligible for candidate placement")

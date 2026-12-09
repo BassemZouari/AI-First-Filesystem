@@ -1,4 +1,4 @@
-"""Create a new, fictional Git workspace for the preview. Never overwrites an existing directory."""
+"""Create a new, fictional Git workspace for the demo. Never overwrites an existing directory."""
 import argparse
 import json
 import os
