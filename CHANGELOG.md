@@ -20,6 +20,7 @@ First stable release. The commands, JSON output, exit codes and registry schema 
 
 ### Fixed
 
+- The application build is now byte-identical on every supported Python version. Archive members are stored uncompressed, because deflate output differs between zlib builds (Python 3.14 and later on Windows use zlib-ng). The application grows from about 9 KB to about 26 KB.
 - `build.py` now reports an existing output path as a one-line error with exit status 2 instead of a `FileExistsError` traceback. It still never overwrites the file, and it no longer leaves a partial file behind when a source file cannot be read.
 
 ## 0.1.0-preview.1 - 2026-12-05

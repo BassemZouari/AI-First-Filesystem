@@ -8,12 +8,16 @@ FILES = ("__main__.py", "cli.py", "workspace_discovery.py")
 
 
 def package(root):
-    """Return the deterministic application bytes: fixed timestamps, permissions and member order."""
+    """Return the deterministic application bytes: fixed timestamps, permissions and member order.
+
+    Members are stored uncompressed because deflate output depends on the zlib build
+    (Python 3.14+ on Windows uses zlib-ng), which would make the bytes vary by Python version.
+    """
     buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_STORED) as z:
         for name in (*FILES, "LICENSE"):
             info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
-            info.compress_type = zipfile.ZIP_DEFLATED
+            info.compress_type = zipfile.ZIP_STORED
             info.external_attr = 0o644 << 16
             source = root / name if name == "LICENSE" else root / "src" / name
             z.writestr(info, source.read_bytes())
